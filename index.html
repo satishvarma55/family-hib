@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Our Family Hub</title>
+
+  <!-- Apple iOS Web App Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Family Hub" />
+  <meta name="theme-color" content="#FAF7F2" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
+  <link href="https://googleapis.com" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF7F2',
+            card: '#FFFFFF',
+            sage: {
+              50: '#F2F6F3',
+              100: '#E1ECE4',
+              500: '#5C836B',
+              600: '#496A56',
+              700: '#385242',
+            },
+            terracotta: {
+              50: '#FDF4F1',
+              100: '#FAE5DE',
+              500: '#D46A4E',
+              600: '#B8543A',
+            },
+            ink: '#2C2A29',
+            muted: '#7A746E',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #2C2A29;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+      padding-top: env(safe-area-inset-top);
+    }
+    .bottom-nav {
+      padding-bottom: calc(0.65rem + env(safe-area-inset-bottom));
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sage-100">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-ink text-white text-sm font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+    Copied!
+  </div>
+
+  <!-- Main App Container -->
+  <main class="max-w-md mx-auto px-4 pt-5">
+
+    <!-- ==================== TAB 1: HOME ==================== -->
+    <section id="tab-home" class="tab-section space-y-5">
+      <!-- Header -->
+      <header class="flex items-center justify-between">
+        <div>
+          <p id="greeting-date" class="text-xs font-medium uppercase tracking-wider text-muted"></p>
+          <h1 class="text-2xl font-bold text-ink mt-0.5">Welcome Home 🏡</h1>
+        </div>
+        <button onclick="openEditNameModal()" class="w-10 h-10 rounded-full bg-sage-100 text-sage-700 flex items-center justify-center font-bold text-sm shadow-sm active:scale-95 transition" title="Customize Header">
+          ♥
+        </button>
+      </header>
+
+      <!-- Monthly Spend Hero Card -->
+      <div class="bg-sage-600 text-white rounded-3xl p-5 shadow-md relative overflow-hidden">
+        <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/10"></div>
+        <div class="absolute -right-2 -bottom-8 w-20 h-20 rounded-full bg-white/10"></div>
+        <p class="text-sage-100 text-sm font-medium">Monthly Household Spend</p>
+        <div class="flex items-baseline gap-1 mt-1">
+          <span class="text-3xl font-bold tracking-tight" id="home-total-spend">₹0</span>
+        </div>
+        <div class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-sage-100">
+          <span id="home-expense-count">0 entries this month</span>
+          <button onclick="switchTab('expenses')" class="underline font-semibold text-white">View Breakdown →</button>
+        </div>
+      </div>
+
+      <!-- Quick Glance Stats -->
+      <div class="grid grid-cols-2 gap-3">
+        <div onclick="switchTab('groceries')" class="bg-card rounded-2xl p-4 shadow-sm border border-stone-100 active:scale-[0.98] transition cursor-pointer">
+          <span class="text-xl">🛒</span>
+          <p class="text-xs text-muted mt-2">Groceries Needed</p>
+          <p class="text-lg font-bold text-ink mt-0.5"><span id="home-grocery-count">0</span> items</p>
+        </div>
+        <div onclick="switchTab('wishlist')" class="bg-card rounded-2xl p-4 shadow-sm border border-stone-100 active:scale-[0.98] transition cursor-pointer">
+          <span class="text-xl">🎉</span>
+          <p class="text-xs text-muted mt-2">Next Celebration</p>
+          <p class="text-sm font-bold text-terracotta-600 mt-1 truncate" id="home-next-date">None set</p>
+        </div>
+      </div>
+
+      <!-- Recurring Refills & Bills -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-bold text-ink">Recurring Refills & Bills</h2>
+          <button onclick="toggleForm('refill-form')" class="text-xs font-semibold text-sage-600 bg-sage-50 px-3 py-1.5 rounded-full active:scale-95 transition">
+            + Add Item
+          </button>
+        </div>
+
+        <!-- Add Refill Form (Hidden by default) -->
+        <form id="refill-form" onsubmit="addRefill(event)" class="hidden bg-card p-4 rounded-2xl shadow-sm border border-stone-100 mb-3 space-y-3">
+          <div class="flex gap-2">
+            <input type="text" id="refill-icon" placeholder="💧" maxlength="2" class="w-12 text-center bg-cream rounded-xl px-2 py-2 text-sm border border-stone-200 focus:outline-none focus:border-sage-500" />
+            <input type="text" id="refill-name" placeholder="Name (e.g., Drinking Water Can)" required class="flex-1 bg-cream rounded-xl px-3 py-2 text-sm border border-stone-200 focus:outline-none focus:border-sage-500" />
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="refill-cycle" placeholder="Cycle (e.g., Every 3 days / Monthly)" class="flex-1 bg-cream rounded-xl px-3 py-2 text-sm border border-stone-200 focus:outline-none focus:border-sage-500" />
+            <button type="submit" class="bg-sage-600 text-white text-sm font-semibold px-4 py-2 rounded-xl active:scale-95 transition">Save</button>
+          </div>
+        </form>
+
+        <div id="refills-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: GROCERIES ==================== -->
+    <section id="tab-groceries" class="tab-section hidden space-y-4">
+      <header class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold text-ink">Groceries & Essentials</h1>
+          <p class="text-xs text-muted mt-0.5">Tap items as you pick them up</p>
+        </div>
+        <button onclick="copyGroceriesWhatsApp()" class="bg-sage-600 text-white text-xs font-semibold px-3.5 py-2.5 rounded-full shadow-sm flex items-center gap-1.5 active:scale-95 transition">
+          <span>Copy for WhatsApp</span>
+        </button>
+      </header>
+
+      <!-- Add Grocery Form -->
+      <form onsubmit="addGrocery(event)" class="bg-card p-3.5 rounded-2xl shadow-sm border border-stone-100 space-y-2.5">
+        <div class="flex gap-2">
+          <input type="text" id="grocery-input" placeholder="Add item (e.g., Tomatoes 1kg)..." required class="flex-1 bg-cream rounded-xl px-3.5 py-2.5 text-sm border border-stone-200 focus:outline-none focus:border-sage-500" />
+          <button type="submit" class="bg-terracotta-500 text-white font-semibold text-sm px-4 py-2.5 rounded-xl active:scale-95 transition">Add</button>
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-0.5" id="grocery-cat-pills">
+          <label class="cursor-pointer">
+            <input type="radio" name="g-cat" value="Produce" checked class="peer hidden" />
+            <span class="inline-block text-xs font-medium px-3 py-1 rounded-full bg-cream text-muted peer-checked:bg-sage-600 peer-checked:text-white transition">🥬 Produce</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="g-cat" value="Dairy" class="peer hidden" />
+            <span class="inline-block text-xs font-medium px-3 py-1 rounded-full bg-cream text-muted peer-checked:bg-sage-600 peer-checked:text-white transition">🥛 Dairy</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="g-cat" value="Pantry" class="peer hidden" />
+            <span class="inline-block text-xs font-medium px-3 py-1 rounded-full bg-cream text-muted peer-checked:bg-sage-600 peer-checked:text-white transition">🌾 Pantry</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="g-cat" value="Home" class="peer hidden" />
+            <span class="inline-block text-xs font-medium px-3 py-1 rounded-full bg-cream text-muted peer-checked:bg-sage-600 peer-checked:text-white transition">🧼 Home</span>
+          </label>
+        </div>
+      </form>
+
+      <!-- Checklist Container -->
+      <div id="grocery-list" class="space-y-4"></div>
+
+      <!-- Clear Checked Button -->
+      <div id="clear-checked-wrap" class="hidden pt-2 text-center">
+        <button onclick="clearCheckedGroceries()" class="text-xs font-semibold text-terracotta-600 bg-terracotta-50 px-4 py-2 rounded-full active:scale-95 transition">
+          Clear Checked Items
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: EXPENSES ==================== -->
+    <section id="tab-expenses" class="tab-section hidden space-y-5">
+      <header>
+        <h1 class="text-2xl font-bold text-ink">Household Expenses</h1>
+        <p class="text-xs text-muted mt-0.5">Track shared home spending in ₹</p>
+      </header>
+
+      <!-- Category Breakdown Card -->
+      <div class="bg-card rounded-3xl p-4 shadow-sm border border-stone-100 space-y-3">
+        <div class="flex items-baseline justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-muted">Total Spent</span>
+          <span class="text-2xl font-bold text-ink" id="exp-total">₹0</span>
+        </div>
+        <!-- Stacked Progress Bar -->
+        <div id="exp-bar" class="w-full h-3 rounded-full bg-cream overflow-hidden flex gap-0.5"></div>
+        <!-- Legend -->
+        <div id="exp-legend" class="grid grid-cols-2 gap-y-1.5 gap-x-3 text-xs pt-1"></div>
+      </div>
+
+      <!-- Add Expense Form -->
+      <form onsubmit="addExpense(event)" class="bg-card p-4 rounded-2xl shadow-sm border border-stone-100 space-y-3">
+        <h2 class="text-sm font-bold text-ink">Log New Expense</h2>
+        <div class="grid grid-cols-3 gap-2">
+          <input type="text" id="exp-item" placeholder="What was it?" required class="col-span-2 bg-cream rounded-xl px-3 py-2.5 text-sm border border-stone-200 focus:outline-none focus:border-sage-500" />
+          <input type="number" id="exp-amount" placeholder="₹ Amount" min="1" step="any" required class="bg-cream rounded-xl px-3 py-2.5 text-sm border border-stone-200 focus:outline-none focus:border-sage-500" />
+        </div>
+        <div class="flex gap-2">
+          <select id="exp-category" class="flex-1 bg-cream rounded-xl px-3 py-2.5 text-sm border border-stone-200 focus:outline-none focus:border-sage-500">
+            <option value="Groceries">🛒 Groceries</option>
+            <option value="Utilities">⚡ Utilities</option>
+            <option value="Home Help">🧹 Home Help</option>
+            <option value="Dining/Outing">🍽️ Dining/Outing</option>
+            <option value="Other">📦 Other</option>
+          </select>
+          <button type="submit" class="bg-sage-600 text-white font-semibold text-sm px-5 py-2.5 rounded-xl active:scale-95 transition">Add</button>
+        </div>
+      </form>
+
+      <!-- Recent Entries List -->
+      <div>
+        <h2 class="text-sm font-bold text-ink mb-2.5">Recent Entries</h2>
+        <div id="expense-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: WISHLIST & DATES ==================== -->
+    <section id="tab-wishlist" class="tab-section hidden space-y-6">
+      <header>
+        <h1 class="text-2xl font-bold text-ink">Wishlist & Dates</h1>
+        <p class="text-xs text-muted mt-0.5">Special milestones & weekend ideas</p>
+      </header>
+
+      <!-- Special Dates Countdown -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-ink">Special Dates Countdown</h2>
+          <button onclick="toggleForm('date-form')" class="text-xs font-semibold text-terracotta-600 bg-terracotta-50 px-3 py-1.5 rounded-full active:scale-95 transition">
+            + Add Date
+          </button>
+        </div>
+
+        <form id="date-form" onsubmit="addSpecialDate(event)" class="hidden bg-card p-4 rounded-2xl shadow-sm border border-stone-100 space-y-2.5">
+          <input type="text" id="date-title" placeholder="Event (e.g., Wedding Anniversary)" required class="w-full bg-cream rounded-xl px-3 py-2 text-sm border border-stone-200 focus:outline-none focus:border-sage-500" />
+          <div class="flex gap-2">
+            <input type="date" id="date-value" required class="flex-1 bg-cream rounded-xl px-3 py-2 text-sm border border-stone-200 focus:outline-none focus:border-sage-500" />
+            <button type="submit" class="bg-terracotta-500 text-white text-sm font-semibold px-4 py-2 rounded-xl active:scale-95 transition">Save</button>
+          </div>
+        </form>
+
+        <div id="dates-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Shared Family Board -->
+      <div class="space-y-3">
+        <h2 class="text-base font-bold text-ink">Shared Family Ideas & Wishes</h2>
+        <form onsubmit="addWish(event)" class="bg-card p-3.5 rounded-2xl shadow-sm border border-stone-100 space-y-2.5">
+          <div class="flex gap-2">
+            <input type="text" id="wish-text" placeholder="Dinner spot, movie, home decor..." required class="flex-1 bg-cream rounded-xl px-3 py-2 text-sm border border-stone-200 focus:outline-none focus:border-sage-500" />
+            <button type="submit" class="bg-sage-600 text-white text-sm font-semibold px-4 py-2 rounded-xl active:scale-95 transition">Add</button>
+          </div>
+          <div class="flex gap-1.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="w-tag" value="🍽️ Dining" checked class="peer hidden" />
+              <span class="inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-cream text-muted peer-checked:bg-terracotta-500 peer-checked:text-white transition">🍽️ Dining</span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="w-tag" value="🚗 Outing" class="peer hidden" />
+              <span class="inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-cream text-muted peer-checked:bg-terracotta-500 peer-checked:text-white transition">🚗 Outing</span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="w-tag" value="🏠 Home" class="peer hidden" />
+              <span class="inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-cream text-muted peer-checked:bg-terracotta-500 peer-checked:text-white transition">🏠 Home</span>
+            </label>
+          </div>
+        </form>
+
+        <div id="wishlist-items" class="space-y-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Navigation Bar -->
+  <nav class="bottom-nav fixed bottom-0 inset-x-0 bg-card/95 backdrop-blur-md border-t border-stone-200/80 z-40">
+    <div class="max-w-md mx-auto grid grid-cols-4 pt-2 px-2">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center py-1 text-sage-600 font-semibold">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[11px]">Home</span>
+      </button>
+      <button onclick="switchTab('groceries')" data-tab="groceries" class="nav-btn flex flex-col items-center justify-center py-1 text-muted">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        <span class="text-[11px]">Groceries</span>
+      </button>
+      <button onclick="switchTab('expenses')" data-tab="expenses" class="nav-btn flex flex-col items-center justify-center py-1 text-muted">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[11px]">Expenses</span>
+      </button>
+      <button onclick="switchTab('wishlist')" data-tab="wishlist" class="nav-btn flex flex-col items-center justify-center py-1 text-muted">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+        <span class="text-[11px]">Wishlist</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY = 'our_family_hub_v1';
+
+    const defaultData = {
+      headerTitle: 'Welcome Home 🏡',
+      refills: [
+        { id: 1, icon: '💧', name: 'Drinking Water Can', cycle: 'Every 3 days', lastRenewed: 'Today' },
+        { id: 2, icon: '🔥', name: 'Cooking Gas Cylinder', cycle: 'Every 45 days', lastRenewed: '12 days ago' },
+        { id: 3, icon: '📶', name: 'Home Broadband Wi-Fi', cycle: 'Monthly', lastRenewed: '1st of month' },
+        { id: 4, icon: '🥛', name: 'Daily Milk Subscription', cycle: 'Monthly', lastRenewed: '1st of month' }
+      ],
+      groceries: [
+        { id: 101, text: 'Fresh Coriander & Curry Leaves', category: 'Produce', checked: false },
+        { id: 102, text: 'Tomatoes (1 kg) & Onions (2 kg)', category: 'Produce', checked: false },
+        { id: 103, text: 'Curd / Yogurt Pack', category: 'Dairy', checked: false },
+        { id: 104, text: 'Sona Masoori Rice / Dal', category: 'Pantry', checked: true },
+        { id: 105, text: 'Dishwash Liquid', category: 'Home', checked: false }
+      ],
+      expenses: [
+        { id: 201, item: 'Weekly Veggies & Fruits', amount: 850, category: 'Groceries', date: 'Today' },
+        { id: 202, item: 'Electricity Bill', amount: 2400, category: 'Utilities', date: 'Yesterday' },
+        { id: 203, item: 'Weekend Family Dinner', amount: 1650, category: 'Dining/Outing', date: '3 days ago' },
+        { id: 204, item: 'Housekeeping & Maid', amount: 3000, category: 'Home Help', date: '5 days ago' }
+      ],
+      dates: [
+        { id: 301, title: 'Daughter’s Birthday 🎂', date: getFutureDate(24) },
+        { id: 302, title: 'Wedding Anniversary 💍', date: getFutureDate(68) }
+      ],
+      wishes: [
+        { id: 401, text: 'Try that new claypot biryani place this Sunday', tag: '🍽️ Dining', done: false },
+        { id: 402, text: 'Indoor plants for the living room balcony', tag: '🏠 Home', done: false },
+        { id: 403, text: 'Morning drive & breakfast outing', tag: '🚗 Outing', done: true }
+      ]
+    };
+
+    function getFutureDate(daysAhead) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysAhead);
+      return d.toISOString().split('T')[0];
+    }
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    // ==================== NAVIGATION & UI HELPERS ====================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.remove('text-muted');
+          btn.classList.add('text-sage-600', 'font-semibold');
+        } else {
+          btn.classList.add('text-muted');
+          btn.classList.remove('text-sage-600', 'font-semibold');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleForm(formId) {
+      document.getElementById(formId).classList.toggle('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2200);
+    }
+
+    function openEditNameModal() {
+      const newTitle = prompt('Customize your home greeting:', state.headerTitle);
+      if (newTitle && newTitle.trim()) {
+        state.headerTitle = newTitle.trim();
+        saveState();
+      }
+    }
+
+    function formatINR(num) {
+      return '₹' + Number(num).toLocaleString('en-IN');
+    }
+
+    // ==================== TAB 1: HOME & REFILLS ====================
+    function renderHome() {
+      const now = new Date();
+      document.getElementById('greeting-date').textContent = now.toLocaleDateString('en-IN', {
+        weekday: 'long', day: 'numeric', month: 'short'
+      });
+      document.querySelector('#tab-home h1').textContent = state.headerTitle;
+
+      // Total Spend
+      const total = state.expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+      document.getElementById('home-total-spend').textContent = formatINR(total);
+      document.getElementById('home-expense-count').textContent = `${state.expenses.length} entries logged`;
+
+      // Unchecked Groceries
+      const uncheckedCount = state.groceries.filter(g => !g.checked).length;
+      document.getElementById('home-grocery-count').textContent = uncheckedCount;
+
+      // Next Special Date
+      const upcoming = state.dates
+        .map(d => ({ ...d, days: daysUntil(d.date) }))
+        .filter(d => d.days >= 0)
+        .sort((a, b) => a.days - b.days);
+
+      const nextDateEl = document.getElementById('home-next-date');
+      if (upcoming.length > 0) {
+        const next = upcoming[0];
+        nextDateEl.textContent = next.days === 0 ? `${next.title} (Today!)` : `${next.title} (${next.days}d)`;
+      } else {
+        nextDateEl.textContent = 'Add a milestone';
+      }
+
+      // Refills List
+      const list = document.getElementById('refills-list');
+      list.innerHTML = state.refills.map(r => `
+        <div class="bg-card rounded-2xl p-3.5 shadow-sm border border-stone-100 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-sage-50 flex items-center justify-center text-lg shrink-0">${r.icon || '🔄'}</div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-ink truncate">${r.name}</p>
+              <p class="text-xs text-muted">${r.cycle} • <span class="text-sage-700 font-medium">Renewed: ${r.lastRenewed}</span></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="renewRefill(${r.id})" class="bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-semibold px-3 py-1.5 rounded-xl active:scale-95 transition">
+              Renewed
+            </button>
+            <button onclick="deleteRefill(${r.id})" class="text-stone-300 hover:text-terracotta-500 p-1 text-sm" title="Remove">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addRefill(e) {
+      e.preventDefault();
+      const icon = document.getElementById('refill-icon').value.trim() || '🔄';
+      const name = document.getElementById('refill-name').value.trim();
+      const cycle = document.getElementById('refill-cycle').value.trim() || 'Monthly';
+      if (!name) return;
+
+      state.refills.unshift({ id: Date.now(), icon, name, cycle, lastRenewed: 'Today' });
+      e.target.reset();
+      toggleForm('refill-form');
+      saveState();
+      showToast('Refill tracker added');
+    }
+
+    function renewRefill(id) {
+      const todayStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      state.refills = state.refills.map(r => r.id === id ? { ...r, lastRenewed: todayStr } : r);
+      saveState();
+      showToast('Marked as renewed!');
+    }
+
+    function deleteRefill(id) {
+      state.refills = state.refills.filter(r => r.id !== id);
+      saveState();
+    }
+
+    // ==================== TAB 2: GROCERIES ====================
+    function renderGroceries() {
+      const categories = ['Produce', 'Dairy', 'Pantry', 'Home'];
+      const catIcons = { Produce: '🥬', Dairy: '🥛', Pantry: '🌾', Home: '🧼' };
+      const container = document.getElementById('grocery-list');
+
+      let html = '';
+      categories.forEach(cat => {
+        const items = state.groceries.filter(g => g.category === cat);
+        if (items.length === 0) return;
+
+        html += `
+          <div class="bg-card rounded-2xl p-3.5 shadow-sm border border-stone-100">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-2.5">${catIcons[cat]} ${cat}</h3>
+            <div class="divide-y divide-stone-100">
+              ${items.map(item => `
+                <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                  <label class="flex items-center gap-3 flex-1 cursor-pointer select-none">
+                    <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleGrocery(${item.id})"
+                      class="w-5 h-5 rounded-md accent-sage-600 cursor-pointer" />
+                    <span class="text-sm ${item.checked ? 'line-through text-muted' : 'text-ink font-medium'}">${item.text}</span>
+                  </label>
+                  <button onclick="deleteGrocery(${item.id})" class="text-stone-300 hover:text-terracotta-500 px-1 text-sm">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html || `<p class="text-center text-sm text-muted py-8">Your shopping list is empty!</p>`;
+
+      const hasChecked = state.groceries.some(g => g.checked);
+      document.getElementById('clear-checked-wrap').classList.toggle('hidden', !hasChecked);
+    }
+
+    function addGrocery(e) {
+      e.preventDefault();
+      const input = document.getElementById('grocery-input');
+      const text = input.value.trim();
+      const category = document.querySelector('input[name="g-cat"]:checked').value;
+      if (!text) return;
+
+      state.groceries.unshift({ id: Date.now(), text, category, checked: false });
+      input.value = '';
+      saveState();
+    }
+
+    function toggleGrocery(id) {
+      state.groceries = state.groceries.map(g => g.id === id ? { ...g, checked: !g.checked } : g);
+      saveState();
+    }
+
+    function deleteGrocery(id) {
+      state.groceries = state.groceries.filter(g => g.id !== id);
+      saveState();
+    }
+
+    function clearCheckedGroceries() {
+      state.groceries = state.groceries.filter(g => !g.checked);
+      saveState();
+      showToast('Cleared checked items');
+    }
+
+    function copyGroceriesWhatsApp() {
+      const unchecked = state.groceries.filter(g => !g.checked);
+      if (unchecked.length === 0) {
+        showToast('No pending items to copy!');
+        return;
+      }
+      const lines = ['🛒 *Household Grocery List*', ''];
+      unchecked.forEach(item => lines.push(`• ${item.text} (${item.category})`));
+      const text = lines.join('\n');
+
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => showToast('List copied for WhatsApp!'));
+      } else {
+        showToast('Ready to paste!');
+      }
+    }
+
+    // ==================== TAB 3: EXPENSES ====================
+    const catColors = {
+      'Groceries': 'bg-sage-500',
+      'Utilities': 'bg-amber-500',
+      'Home Help': 'bg-sky-500',
+      'Dining/Outing': 'bg-terracotta-500',
+      'Other': 'bg-stone-400'
+    };
+
+    function renderExpenses() {
+      const total = state.expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+      document.getElementById('exp-total').textContent = formatINR(total);
+
+      // Group by category
+      const totalsByCat = {};
+      state.expenses.forEach(e => {
+        totalsByCat[e.category] = (totalsByCat[e.category] || 0) + Number(e.amount);
+      });
+
+      const barEl = document.getElementById('exp-bar');
+      const legendEl = document.getElementById('exp-legend');
+
+      if (total === 0) {
+        barEl.innerHTML = '';
+        legendEl.innerHTML = '<p class="text-muted col-span-2">No expenses logged yet.</p>';
+      } else {
+        barEl.innerHTML = Object.entries(totalsByCat).map(([cat, amt]) => {
+          const pct = ((amt / total) * 100).toFixed(1);
+          return `<div style="width: ${pct}%" class="${catColors[cat] || 'bg-stone-400'} h-full"></div>`;
+        }).join('');
+
+        legendEl.innerHTML = Object.entries(totalsByCat).map(([cat, amt]) => `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5 truncate">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${catColors[cat] || 'bg-stone-400'}"></span>
+              <span class="text-muted truncate">${cat}</span>
+            </div>
+            <span class="font-semibold text-ink">${formatINR(amt)}</span>
+          </div>
+        `).join('');
+      }
+
+      // Entries List
+      const listEl = document.getElementById('expense-list');
+      listEl.innerHTML = state.expenses.map(e => `
+        <div class="bg-card rounded-2xl p-3.5 shadow-sm border border-stone-100 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-ink truncate">${e.item}</p>
+            <p class="text-xs text-muted">${e.category} • ${e.date}</p>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span class="text-sm font-bold text-ink">${formatINR(e.amount)}</span>
+            <button onclick="deleteExpense(${e.id})" class="text-stone-300 hover:text-terracotta-500 text-sm">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addExpense(e) {
+      e.preventDefault();
+      const item = document.getElementById('exp-item').value.trim();
+      const amount = parseFloat(document.getElementById('exp-amount').value);
+      const category = document.getElementById('exp-category').value;
+      if (!item || isNaN(amount) || amount <= 0) return;
+
+      const todayStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      state.expenses.unshift({ id: Date.now(), item, amount, category, date: todayStr });
+      e.target.reset();
+      saveState();
+      showToast('Expense logged');
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState();
+    }
+
+    // ==================== TAB 4: WISHLIST & DATES ====================
+    function daysUntil(dateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + 'T00:00:00');
+      return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function renderWishlistAndDates() {
+      // Dates
+      const datesList = document.getElementById('dates-list');
+      const sortedDates = [...state.dates].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      datesList.innerHTML = sortedDates.map(d => {
+        const diff = daysUntil(d.date);
+        let badge = '';
+        if (diff < 0) badge = `<span class="text-xs font-medium text-muted bg-cream px-2.5 py-1 rounded-full">Passed</span>`;
+        else if (diff === 0) badge = `<span class="text-xs font-bold text-white bg-terracotta-500 px-3 py-1 rounded-full">Today! 🎉</span>`;
+        else badge = `<span class="text-xs font-bold text-terracotta-600 bg-terracotta-50 px-3 py-1 rounded-full">In ${diff} days</span>`;
+
+        const formattedDate = new Date(d.date + 'T00:00:00').toLocaleDateString('en-IN', {
+          day: 'numeric', month: 'short', year: 'numeric'
+        });
+
+        return `
+          <div class="bg-card rounded-2xl p-3.5 shadow-sm border border-stone-100 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold text-ink">${d.title}</p>
+              <p class="text-xs text-muted">${formattedDate}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              ${badge}
+              <button onclick="deleteDate(${d.id})" class="text-stone-300 hover:text-terracotta-500 text-sm">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Wishes
+      const wishList = document.getElementById('wishlist-items');
+      wishList.innerHTML = state.wishes.map(w => `
+        <div class="bg-card rounded-2xl p-3.5 shadow-sm border border-stone-100 flex items-center justify-between gap-3">
+          <label class="flex items-start gap-3 flex-1 cursor-pointer">
+            <input type="checkbox" ${w.done ? 'checked' : ''} onchange="toggleWish(${w.id})"
+              class="mt-0.5 w-4 h-4 rounded accent-sage-600 cursor-pointer" />
+            <div>
+              <p class="text-sm ${w.done ? 'line-through text-muted' : 'text-ink font-medium'}">${w.text}</p>
+              <span class="inline-block text-[11px] font-medium text-sage-700 bg-sage-50 px-2 py-0.5 rounded-md mt-1">${w.tag}</span>
+            </div>
+          </label>
+          <button onclick="deleteWish(${w.id})" class="text-stone-300 hover:text-terracotta-500 text-sm">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addSpecialDate(e) {
+      e.preventDefault();
+      const title = document.getElementById('date-title').value.trim();
+      const date = document.getElementById('date-value').value;
+      if (!title || !date) return;
+
+      state.dates.push({ id: Date.now(), title, date });
+      e.target.reset();
+      toggleForm('date-form');
+      saveState();
+      showToast('Special date added');
+    }
+
+    function deleteDate(id) {
+      state.dates = state.dates.filter(d => d.id !== id);
+      saveState();
+    }
+
+    function addWish(e) {
+      e.preventDefault();
+      const input = document.getElementById('wish-text');
+      const text = input.value.trim();
+      const tag = document.querySelector('input[name="w-tag"]:checked').value;
+      if (!text) return;
+
+      state.wishes.unshift({ id: Date.now(), text, tag, done: false });
+      input.value = '';
+      saveState();
+    }
+
+    function toggleWish(id) {
+      state.wishes = state.wishes.map(w => w.id === id ? { ...w, done: !w.done } : w);
+      saveState();
+    }
+
+    function deleteWish(id) {
+      state.wishes = state.wishes.filter(w => w.id !== id);
+      saveState();
+    }
+
+    // ==================== INITIAL RENDER ====================
+    function renderAll() {
+      renderHome();
+      renderGroceries();
+      renderExpenses();
+      renderWishlistAndDates();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
